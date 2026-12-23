@@ -45,3 +45,12 @@ function occorrenze(v,da,a){
   return o.filter(g=>!no.includes(g))}
 function ripTesto(v){if(!v.rip)return '';const gg=lista(v.giorni).map(Number).sort((a,b)=>(a||7)-(b||7));
   return ({sett:'ogni '+(gg.length?gg:[gset(v.data)]).map(g=>GIORNI[g]).join(', '),'2sett':'ogni 2 settimane',mese:'ogni mese',anno:'ogni anno'})[v.rip]+(v.fine?' fino al '+dBreve(v.fine):'')}
+
+// ---------- diario della pressione come testo: a punti o in tabella (i tre apici in WhatsApp tengono allineate le colonne) ----------
+function testoPressione(l,{tab=false,nome=''}={}){
+  l=[...l].sort((x,y)=>(x.data+(x.ora||'')).localeCompare(y.data+(y.ora||'')));if(!l.length)return '';
+  const g=s=>s.split('-').reverse().join('/'),md=k=>{const v=l.map(x=>x[k]).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null},b=md('puls'),d0=l[0].data,d1=l[l.length-1].data;
+  const testa=['Diario della pressione'+(nome?' di '+nome:''),(d0===d1?g(d0):`Dal ${g(d0)} al ${g(d1)}`)+', '+pl(l.length,'misura','misure'),'Valori: massima/minima in mmHg'+(b?', battiti al minuto':''),...(l.length>1?[`Media: ${md('max')}/${md('min')}${b?`, ${b} battiti`:''}`]:[]),''];
+  if(!tab)return [...testa,...l.map(x=>`• ${g(x.data)}${x.ora?' '+x.ora:''}: ${x.max}/${x.min}${x.puls?`, ${x.puls} battiti`:''}${x.testo?` (${x.testo.replace(/\s+/g,' ')})`:''}`)].join('\n');
+  const n=v=>String(v||'-').padStart(4),gc=s=>g(s).slice(0,6)+s.slice(2,4),note=l.filter(x=>x.testo);
+  return [...testa,'```','Data     Ora    Max  Min'+(b?' Batt':''),...l.map(x=>`${gc(x.data)} ${(x.ora||'-').padEnd(5)} ${n(x.max)} ${n(x.min)}${b?' '+n(x.puls):''}`),'```',...(note.length?['','Note:',...note.map(x=>`• ${g(x.data)}${x.ora?' '+x.ora:''}: ${x.testo.replace(/\s+/g,' ')}`)]:[])].join('\n')}

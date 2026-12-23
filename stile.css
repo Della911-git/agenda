@@ -77,3 +77,5 @@ dialog .chips{margin:0 -16px 12px;padding:3px 16px}.err{background:var(--ros-s);
 .riqs{margin-bottom:12px;gap:8px}.riq{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:0;border-radius:16px;box-shadow:0 1px 3px #1b2a3d14;padding:10px 12px;min-height:58px;min-width:0}.riq .av svg{width:20px;height:20px}.riq b{display:block;font-weight:600}.riq small{display:block;font-size:12.5px;color:var(--ten)}
 .chips.per .on,.chips.per :checked+span{background:var(--blu)!important;color:#fff}.chips.per .on u,.chips.per :checked+span u{background:#ffffff38!important}
 .card .chips:not(.per) button{font-size:12.5px;white-space:nowrap}
+.ante{margin:0 0 12px;padding:12px;background:#F4F6F9;border-radius:12px;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:36dvh;overflow:auto;-webkit-user-select:text;user-select:text}
+.sino{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px;font-size:15px;color:var(--testo)}.sino input{appearance:auto;-webkit-appearance:auto;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--blu)}
