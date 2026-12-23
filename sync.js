@@ -51,7 +51,7 @@ async function giro(){
     rev=Math.max(rev,da);salvaCoda();statoSync={t:Date.now(),err:''};if(cambi)ridisegna();
   }catch(e){statoSync={...statoSync,err:e.message}}}
 // Non ridisegna mentre si sta scrivendo: lo fa appena il modulo si chiude.
-const occupato=()=>$('#foglio').open||(document.activeElement?.matches?.('#corpo input')&&document.activeElement.value);
+const occupato=()=>$('#foglio').open||!!$('#corpo input[name=testo]')?.value||(document.activeElement?.matches?.('#corpo input')&&document.activeElement.value);
 function ridisegna(){if(occupato())daRidisegnare=true;else{daRidisegnare=false;disegna()}}
 const testoSync=()=>(statoSync.err?`<span class="pill amb">da sincronizzare</span> ${esc(statoSync.err)}.`:statoSync.t?`<span class="pill ok">sincronizzato</span> alle ${new Date(statoSync.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}.`:'In corso…')+(coda.size?` ${pl(coda.size,'modifica','modifiche')} in attesa di invio.`:'');
 const pEntra=()=>card('Entra','<form data-f="entra"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="bt">Entra</button></form><p class="vuoto" id="errore" role="alert"></p>');
