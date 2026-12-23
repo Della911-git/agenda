@@ -54,3 +54,19 @@ function testoPressione(l,{tab=false,nome=''}={}){
   if(!tab)return [...testa,...l.map(x=>`• ${g(x.data)}${x.ora?' '+x.ora:''}: ${x.max}/${x.min}${x.puls?`, ${x.puls} battiti`:''}${x.testo?` (${x.testo.replace(/\s+/g,' ')})`:''}`)].join('\n');
   const n=v=>String(v||'-').padStart(4),gc=s=>g(s).slice(0,6)+s.slice(2,4),note=l.filter(x=>x.testo);
   return [...testa,'```','Data     Ora    Max  Min'+(b?' Batt':''),...l.map(x=>`${gc(x.data)} ${(x.ora||'-').padEnd(5)} ${n(x.max)} ${n(x.min)}${b?' '+n(x.puls):''}`),'```',...(note.length?['','Note:',...note.map(x=>`• ${g(x.data)}${x.ora?' '+x.ora:''}: ${x.testo.replace(/\s+/g,' ')}`)]:[])].join('\n')}
+
+// ---------- diario di salute e crescita come testo ----------
+const gma=s=>s.split('-').reverse().join('/'),periodo=(l,a,b)=>{const x=l[0].data,y=l[l.length-1].data;return (x===y?gma(x):`Dal ${gma(x)} al ${gma(y)}`)+', '+pl(l.length,a,b)},unaRiga=s=>String(s||'').replace(/\s+/g,' ').trim();
+function testoDiario(l,{nome='',nascita=''}={}){
+  l=[...l].sort((x,y)=>(x.data+(x.ora||'')).localeCompare(y.data+(y.ora||'')));if(!l.length)return '';
+  const o=['Diario di salute'+(nome?' di '+nome:''),periodo(l,'voce','voci')];let u='';
+  l.forEach(x=>{if(x.data!==u){u=x.data;o.push('',gma(u)+(nascita?` (${eta(nascita,u)})`:''))}o.push(`• ${x.ora?x.ora+' ':''}${x.cat}: ${unaRiga(x.testo)}`)});
+  return o.join('\n')}
+function testoCrescita(l,{tab=false,nome='',nascita,sesso}={}){
+  l=[...l].sort((x,y)=>x.data.localeCompare(y.data));if(!l.length)return '';
+  const it=(v,d)=>v?v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}):'-',pc=(k,x)=>x[k]?percentile(k,sesso,giorni(nascita,x.data),x[k]):null,et=s=>s===nascita?'nascita':eta(nascita,s),note=l.filter(x=>x.note);
+  const testa=['Peso e altezza'+(nome?' di '+nome:''),periodo(l,'misura','misure'),`Età all’ultima misura: ${et(l[l.length-1].data)}`,`Percentili: curve OMS, ${sesso==='M'?'maschi':'femmine'}`,''];
+  if(!tab){const v=(k,x,d,u)=>{const p=pc(k,x);return x[k]?`${it(x[k],d)} ${u}${p==null?'':` (${pTesto(p)} percentile)`}`:''};
+    return [...testa,...l.map(x=>`• ${gma(x.data)}, ${et(x.data)}: ${[v('peso',x,2,'kg'),v('alt',x,1,'cm')].filter(Boolean).join(', ')}${x.note?` (${unaRiga(x.note)})`:''}`)].join('\n')}
+  const pb=p=>(p==null?'-':p<1?'<1':p>99?'>99':String(Math.round(p))).padStart(4);
+  return [...testa,'P e A: percentile di peso e altezza','```','Data        kg    cm    P    A',...l.map(x=>`${gma(x.data).slice(0,6)+x.data.slice(2,4)} ${it(x.peso,2).padStart(5)} ${it(x.alt,1).padStart(5)} ${pb(pc('peso',x))} ${pb(pc('alt',x))}`),'```',...(note.length?['','Note:',...note.map(x=>`• ${gma(x.data)}: ${unaRiga(x.note)}`)]:[])].join('\n')}
