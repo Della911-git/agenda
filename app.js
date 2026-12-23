@@ -32,7 +32,7 @@ const segno=(b,c)=>{const s=D[`ck:${b}:${c}`];return s&&!s.del&&s.data?s:null};
 const num=(v,d)=>Number(v).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
 
 // ---------- pezzi di pagina ----------
-const IC={oggi:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',agenda:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',spesa:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',persone:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 5a3.5 3.5 0 0 1 0 6.5M18 14c2.200.8 3.500 3 3.500 6"/>',salute:'<path d="M6 4h12v16H6zM12 8.500v6M9 11.500h6"/>',cuore:'<path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 11.500 19 15 12 20z"/>',cresce:'<path d="M4 19h16M5 15l5-5 3 3 6-7M15 6h4v4"/>',avviso:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>',scuola:'<path d="M3 9l9-4 9 4-9 4zM7 11v5c2.500 2 7.500 2 10 0v-5"/>',altro:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
+const IC={oggi:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',agenda:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',spesa:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',persone:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 5a3.5 3.5 0 0 1 0 6.5M18 14c2.200.8 3.500 3 3.500 6"/>',salute:'<path d="M6 4h12v16H6zM12 8.500v6M9 11.500h6"/>',cuore:'<path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 11.500 19 15 12 20z"/>',cresce:'<path d="M4 19h16M5 15l5-5 3 3 6-7M15 6h4v4"/>',avviso:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>',scuola:'<path d="M3 9l9-4 9 4-9 4zM7 11v5c2.500 2 7.500 2 10 0v-5"/>',fatto:'<circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.800-5.300"/>',altro:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const card=(t,c,az='')=>`<section class="card"><div class="tt"><h2>${t}</h2>${az}</div>${c}</section>`;
 const lk=(a,t,x='')=>`<button class="lk" data-a="${a}" ${x}>${t}</button>`;
@@ -74,6 +74,15 @@ const rigaSpesa=(t,chi)=>`<div class="riga sp ${t.fatto?'fatto':''}"><button cla
 const comprate=(l,b)=>{const c=l.filter(t=>t.fatto).sort((x,y)=>y.upd-x.upd);return c.length?card('Già comprate','<p class="sub">Tocca una voce per rimetterla in lista.</p>'+c.map(t=>rigaSpesa(t,b===undefined)).join('')+`<button class="bt r" style="margin-top:8px" data-a="pulisci" ${b===undefined?'':`data-b="${esc(b)}"`}>Rimuovi tutte le già comprate</button>`):''};
 const formSpesa=(b,es)=>`<form class="svelto" data-f="todo">${b===undefined?sceltaChi(ultimoChi):`<input type="hidden" name="bimbo" value="${esc(b)}">`}<input name="testo" placeholder="${es}" aria-label="Cosa comprare" maxlength="120" autocomplete="off" enterkeyhint="done" required><button class="bt">Aggiungi</button></form>`;
 let ultimoChi='';
+// ---------- cose da fare entro un giorno: fuori dal calendario, le piu' urgenti in alto, restano finche' non si spuntano ----------
+const fare=b=>tutti('fare').filter(t=>b===undefined||chiDi(t)===b).sort((x,y)=>(x.entro||'9').localeCompare(y.entro||'9')||x.creato-y.creato);
+const scadenza=s=>{const n=giorni(oggi(),s);return n<0?['rit','in ritardo di '+pl(-n,'giorno','giorni')]:n<2?['amb',n?'entro domani':'entro oggi']:n<15?['blu',`tra ${n} giorni`]:['','entro il '+dBreve(s)]};
+const rigaFare=(t,chi)=>{const s=!t.fatto&&t.entro?scadenza(t.entro):null;
+  return `<div class="riga sp ${t.fatto?'fatto':''}"><button class="tocca" data-a="fare" data-id="${esc(t.id)}" aria-pressed="${!!t.fatto}"><span class="ck ${t.fatto?'si':''}">${t.fatto?'✓':''}</span><span><b>${esc(t.testo)}</b><small class="sc">${s?`<span class="pill ${s[0]}">${s[1]}</span>`:''}${chi?`<span class="chi" ${stile(chiDi(t))}><u>${simb(bimbo(t.bimbo))}</u>${esc(nome(t.bimbo))}</span>`:''}${t.fatto&&t.fattoIl?`<span>fatta il ${dBreve(t.fattoIl)}</span>`:''}</small>${t.note&&!t.fatto?`<small>${esc(t.note)}</small>`:''}</span></button><button class="pt" data-a="modfare" data-id="${esc(t.id)}" aria-label="Modifica: ${esc(t.testo)}">${ic('altro')}</button></div>`};
+function cardFare(b){const chi=b===undefined,l=fare(b),da=l.filter(t=>!t.fatto),ok=l.filter(t=>t.fatto).sort((x,y)=>y.upd-x.upd);if(!l.length)return '';
+  return card('Da fare',(da.slice(0,3).map(t=>rigaFare(t,chi)).join('')||'<p class="vuoto">Tutto fatto.</p>')
+  +(da.length>3?`<details data-d="altre"><summary>Altre ${da.length-3}</summary>${da.slice(3).map(t=>rigaFare(t,chi)).join('')}</details>`:'')
+  +(ok.length?`<details data-d="fatte"><summary>Già fatte (${ok.length})</summary><p class="sub">Tocca una voce per rimetterla tra le cose da fare.</p>${ok.map(t=>rigaFare(t,chi)).join('')}<button class="bt r" style="margin:8px 0 4px" data-a="pulisciF" ${chi?'':`data-b="${esc(b)}"`}>Rimuovi tutte le già fatte</button></details>`:''),lk('nuovofare','+ Aggiungi',chi?'':`data-b="${esc(b)}"`))}
 
 // ---------- pagine ----------
 const etaBreve=b=>{const m=mesi(b.nascita,oggi());return m<3?pl(Math.floor(giorni(b.nascita,oggi())/7),'settimana','settimane'):m<24?pl(m,'mese','mesi'):pl(Math.floor(m/12),'anno','anni')};
@@ -90,6 +99,7 @@ function pOggi(){
   else{const poi=futuri().filter(x=>x.g>fine&&!['sett','2sett'].includes(x.a.rip)).slice(0,3);
     c+=(del(o).length?'':vuoto(o))+perGiorno(l,o);
     if(poi.length)c+='<h3 class="gg">Più avanti</h3>'+poi.map(x=>rigaApp(x)).join('')}
+  h+=cardFare();
   h+=card('Prossimi 7 giorni',c,sel?lk('giorno','Tutti')+lk('nuovoapp','+ Aggiungi',`data-g="${sel}"`):lk('vai','Agenda','data-v="agenda"'));
   const pas=daChiudere().reverse(),rp=a=>`<div class="riga"><button class="ck" data-a="fatto" data-id="${esc(a.id)}" aria-label="Segna fatto: ${esc(a.titolo)}"></button><button class="nudo" data-a="app" data-id="${esc(a.id)}"><b>${esc(a.titolo)}</b><small>${esc(nome(a.bimbo)+' · '+dBreve(a.data))}</small></button></div>`;
   if(pas.length)h+=card('Com’è andata?','<p class="sub">Spunta se è fatto, tocca il nome per scrivere due righe.</p>'+pas.slice(0,3).map(rp).join('')+(pas.length>3?`<details><summary>Altri ${pas.length-3}</summary>${pas.slice(3).map(rp).join('')}</details>`:''));
@@ -109,7 +119,7 @@ function pBimbo(b){
     if(GUIDA[i+1])h+=`<section class="card"><details><summary>Più avanti: ${GUIDA[i+1].t}</summary>${GUIDA[i+1].c.map(c=>rigaGuida(b,c)).join('')}</details></section>`;
     h+='<p class="vuoto">Indicazioni generali: per le decisioni vale sempre il parere del pediatra.</p>';
   }
-  if(sotto==='app')h+=pAgenda(b.id);
+  if(sotto==='app')h+=cardFare(b.id)+pAgenda(b.id);
   if(sotto==='spesa'){const l=spesa(b.id);h+=card('Spesa per '+esc(b.nome),(l.filter(t=>!t.fatto).map(t=>rigaSpesa(t)).join('')||'<p class="vuoto">Non manca niente.</p>')+formSpesa(b.id,b.adulto?'Es. farmacia':'Es. pannolini'))+comprate(l,b.id)}
   if(sotto==='crescita')h+=pCrescita(b);
   if(sotto==='salute'){
@@ -203,12 +213,13 @@ function pAltro(){
 function disegna(){
   if(!S){document.body.style.cssText='';$('#testa').innerHTML='<div class="th"><div><h1>Agenda</h1><p>Accesso riservato</p></div></div>';$('#barra').innerHTML='';$('#corpo').innerHTML=pEntra();return}
   // Il testo che si sta scrivendo nella spesa resta anche se la pagina si aggiorna
-  const dove=vista+sotto,bozza=disegna.dove===dove?$('#corpo input[name=testo]')?.value:'';disegna.dove=dove;
+  const dove=vista+sotto,bozza=disegna.dove===dove?$('#corpo input[name=testo]')?.value:'',aperti=disegna.dove===dove?[...$('#corpo').querySelectorAll('details[open][data-d]')].map(x=>x.dataset.d):[];disegna.dove=dove;
   const b=bimbo(vista);if(!b&&!['oggi','agenda','spesa','altro'].includes(vista))vista='oggi';
   const T={oggi:['Oggi',new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})],agenda:['Agenda','Visite e appuntamenti di tutti'],spesa:['Spesa',`${pl(spesa().filter(t=>!t.fatto).length,'cosa','cose')} da comprare`],altro:['Altro','Dati e impostazioni']}[vista]||[b.nome,b.adulto?b.ruolo||'':eta(b.nascita)];
   document.body.style.cssText=b?css(tinte(b.id)):'';document.querySelector('meta[name=theme-color]').content=b?tinte(b.id)[0]:'#084C84';
   $('#testa').innerHTML=`<div class="th"><span class="av">${b?simb(b):`<svg class="ic" width="24" height="24" viewBox="0 0 24 24">${IC[vista]}</svg>`}</span><div><h1>${esc(T[0])}</h1><p>${esc(T[1])}</p></div>${vista==='altro'?'':`<button data-a="vai" data-v="altro">Altro</button>`}</div>`;
   $('#corpo').innerHTML=!persone().length&&vista!=='altro'?card('Benvenuti','<p class="vuoto">Aggiungi il primo bambino, oppure importa una copia da Altro.</p><button class="bt" data-a="bimbo">Aggiungi un bambino</button>'):b?pBimbo(b):{oggi:pOggi,agenda:()=>pAgenda(),spesa:pSpesa,altro:pAltro}[vista]();
+  aperti.forEach(k=>{const x=$(`#corpo details[data-d=${k}]`);if(x)x.open=true});
   if(bozza){const i=$('#corpo input[name=testo]');if(i)i.value=bozza}
   if(b)ultima=b.id;const pp=bimbo(ultima)?ultima:persone()[0]?.id;
   $('#barra').innerHTML=[['oggi','Oggi',ic('oggi')],['agenda','Agenda',ic('agenda')],['+'],['spesa','Spesa',ic('spesa')],...(pp?[[pp,'Persone',ic('persone')]]:[])].map(([k,t,i])=>k==='+'?'<button class="piu" style="--blu:#084C84" data-a="piu" aria-label="Aggiungi"><span>+</span></button>':`<button style="--blu:#084C84;--blu-ch:#DCE9F6" data-a="vai" data-v="${esc(k)}" class="${vista===k?'on':''}" ${vista===k?'aria-current="page"':''}>${i}${esc(t)}</button>`).join('')}
@@ -226,6 +237,7 @@ function foglio(tit,corpo,ok,elimina,extra=''){
 // Conferma nello stile dell'app, al posto della finestra del browser
 function chiedi(tit,testo,si){return new Promise(ok=>{const d=$('#conferma');d.innerHTML=`<h2>${esc(tit)}</h2><p>${esc(testo)}</p><div class="duo"><button class="bt s" data-r="no" autofocus>Annulla</button><button class="bt pieno" data-r="si">${esc(si)}</button></div>`;
   let r=false;d.onclick=e=>{if(e.target===d||e.target.dataset.r){r=e.target.dataset.r==='si';d.close()}};d.onclose=()=>ok(r);d.showModal()})}
+const togliTutte=(l,una,piu)=>chiedi('Sei sicuro di voler togliere tutto?',l.length===1?`Verrà tolta 1 ${una}.`:`Verranno tolte ${l.length} ${piu}.`,'Togli tutto').then(ok=>{if(ok){l.forEach(t=>salva({id:t.id,del:true}));avviso('Fatto')}});
 const via=id=>()=>salva({id,del:true}),chi=()=>[...persone().map(b=>[b.id,b.nome]),['','Famiglia']];
 function fApp(a,g){
   const t=gen(a),per=(k,h)=>`<div data-per="${k}">${h}</div>`,gg=lista(a.giorni),altro=a.luogo||a.note;
@@ -252,13 +264,13 @@ function fApp(a,g){
   m.addEventListener('change',e=>{if(e.target.name==='rip'&&e.target.value==='sett'&&!m.querySelector('[name=giorni]:checked'))m.querySelector(`[name=giorni][value="${gset(m.elements.data.value||oggi())}"]`).checked=true;
     if(e.target.name==='data'&&m.elements.al.value&&m.elements.al.value<e.target.value)m.elements.al.value='';agg()});agg()}
 // Tasto +: cosa vuoi aggiungere, e per chi se non si e' gia' nella pagina di una persona
-function fPiu(k){const d=$('#foglio'),b=bimbo(vista),lista_=k==='mis'?bimbi():persone(),V=[['imp','Impegno','agenda'],['spesa','Spesa','spesa'],['dia','Nota di salute','salute'],['press','Pressione','cuore'],...(bimbi().length&&!b?.adulto?[['mis','Peso e altezza','cresce']]:[]),['avv','Avviso','avviso'],['scu','Scuola chiusa','scuola']];
+function fPiu(k){const d=$('#foglio'),b=bimbo(vista),lista_=k==='mis'?bimbi():persone(),V=[['imp','Impegno','agenda'],['spesa','Spesa','spesa'],['fare','Da fare','fatto'],['dia','Nota di salute','salute'],['press','Pressione','cuore'],...(bimbi().length&&!b?.adulto?[['mis','Peso e altezza','cresce']]:[]),['avv','Avviso','avviso'],['scu','Scuola chiusa','scuola']];
   d.innerHTML=`<div><div class="tf"><h2>${k?'Per chi?':'Cosa aggiungi?'}</h2><button data-x="no" aria-label="Chiudi">×</button></div><div class="griglia">${k?lista_.map(p=>`<button ${stile(p.id)} data-a="crea" data-k="${k}" data-b="${esc(p.id)}"><span class="av">${simb(p)}</span>${esc(p.nome)}</button>`).join(''):V.map(([c,t,i])=>`<button data-a="crea" data-k="${c}" ${b?`data-b="${esc(b.id)}"`:''}><span class="av">${ic(i)}</span>${t}</button>`).join('')}</div></div>`;
   d.onclick=e=>{if(e.target===d||e.target.dataset.x)d.close()};if(!d.open)d.showModal()}
 function crea(k,id){const b=bimbo(id);if(!b&&['dia','press','mis'].includes(k)){const l=k==='mis'?bimbi():persone();return l.length===1?crea(k,l[0].id):fPiu(k)}
   $('#foglio').close();
   if(k==='spesa'){if(b)ultimoChi=b.id;vista='spesa';giorno=null;disegna();scrollTo(0,0);$('#corpo input[name=testo]')?.focus()}
-  else if(k==='dia')fDia({},b);else if(k==='press')fDia({cat:'Pressione'},b);else if(k==='mis')fMis({},b);
+  else if(k==='dia')fDia({},b);else if(k==='press')fDia({cat:'Pressione'},b);else if(k==='mis')fMis({},b);else if(k==='fare')fFare({bimbo:b?.id??(vista==='agenda'&&fil||'')});
   else fApp({genere:k,titolo:'',bimbo:b?.id??(vista==='agenda'&&fil||''),data:giorno||undefined})}
 // Pressione, diario o crescita da mandare o incollare altrove: il testo si vede prima di inviarlo
 function fInvia(b,tipo){const d=$('#foglio'),dia=p=>tutti('dia').filter(x=>x.bimbo===b.id&&(x.cat==='Pressione')===p),brevi=[[7,'7 giorni'],[30,'30 giorni'],[0,'Tutto']];
@@ -273,6 +285,8 @@ function fInvia(b,tipo){const d=$('#foglio'),dia=p=>tutti('dia').filter(x=>x.bim
     if(s.x==='manda')try{await navigator.share({text:testo})}catch(x){if(x.name!=='AbortError')dillo('Invio non riuscito: usa Copia il testo')}
     if(s.x==='copia')try{await navigator.clipboard.writeText(testo);dillo('Copiato: ora incollalo dove vuoi',true)}catch{dillo('Copia non riuscita: tieni premuto sul testo e scegli Copia')}};
   mostra();d.showModal()}
+function fFare(t){foglio(t.id?'Cosa da fare':'Nuova cosa da fare',campo('testo','Cosa',t.testo,'maxlength="120" autocomplete="off" placeholder="Es. iscrizione all’asilo"')+sceltaChi(chiDi(t))+campo('entro','Entro il (facoltativo)',t.entro,'type="date"')+area_('note','Note (facoltative)',t.note),
+  f=>{if(!f.testo)return 'Scrivi cosa c’è da fare';salva({id:t.id||nuovo(),tipo:'fare',fatto:!!t.fatto,testo:f.testo,bimbo:f.bimbo,entro:f.entro,note:f.note})},t.id&&via(t.id))}
 function fTodo(t){foglio('Voce della spesa',campo('testo','Cosa',t.testo,'required maxlength="120"')+sceltaChi(chiDi(t)),f=>{salva({id:t.id,...f})},via(t.id))}
 function fMis(m,b){const dec=v=>v?Number(v.replace(',','.')):null;foglio(m.id?'Misura':'Nuova misura',campo('data','Giorno',m.data||oggi(),`type="date" required min="${b.nascita}" max="${oggi()}"`)+`<div class="duo">${campo('peso','Peso in kg',m.peso?String(m.peso).replace('.',','):'','inputmode="decimal" placeholder="Es. 4,25"')}${campo('alt','Altezza in cm',m.alt?String(m.alt).replace('.',','):'','inputmode="decimal" placeholder="Es. 54,5"')}</div>`+area_('note','Appunti',m.note,'Es. pesata dal pediatra, senza pannolino'),
   f=>{const peso=dec(f.peso),alt=dec(f.alt);if(!peso&&!alt)return 'Inserisci peso o altezza';if(peso!=null&&!(peso>=.4&&peso<=150))return 'Controlla il peso: va scritto in kg';if(alt!=null&&!(alt>=25&&alt<=210))return 'Controlla l’altezza: va scritta in cm';if(f.data<b.nascita||f.data>oggi())return 'Controlla la data';salva({id:m.id||nuovo(),tipo:'mis',bimbo:b.id,data:f.data,peso,alt,note:f.note})},m.id&&via(m.id))}
@@ -315,7 +329,9 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-a]');if(!x
   mis(){const m=s.id?D[s.id]:{};fMis(m,b||bimbo(m.bimbo))},dia(){const m=s.id?D[s.id]:s.k?{cat:s.k}:{};fDia(m,b||bimbo(m.bimbo))},press(){fDia({cat:'Pressione'},b)},invia(){fInvia(b,s.k)},bimbo(){fBimbo(s.id?D[s.id]:{})},adulto(){fBimbo({adulto:true})},
   piu(){fPiu()},crea(){crea(s.k,s.b)},fil(){fil=s.k??null;disegna()},modo(){modo=s.k;giorno=null;try{localStorage.setItem('agenda-modo',modo)}catch{}disegna()},
   fatto(){salva({id:s.id,fatto:true});avviso('Segnato come fatto',()=>salva({id:s.id,fatto:false}))},
-  todo(){const f=!D[s.id].fatto;salva({id:s.id,fatto:f});if(f)avviso('Presa: '+D[s.id].testo,()=>salva({id:s.id,fatto:false}))},modtodo(){fTodo(D[s.id])},pulisci(){const l=spesa(s.b).filter(t=>t.fatto);chiedi('Sei sicuro di voler togliere tutto?',l.length===1?'Verrà tolta 1 cosa già comprata.':`Verranno tolte ${l.length} cose già comprate.`,'Togli tutto').then(ok=>{if(ok){l.forEach(t=>salva({id:t.id,del:true}));avviso('Fatto')}})},esci(){esci()},sincro(){sincronizza()},
+  fare(){const f=!D[s.id].fatto;salva({id:s.id,fatto:f,fattoIl:f?oggi():''});if(f)avviso('Fatta: '+D[s.id].testo,()=>salva({id:s.id,fatto:false,fattoIl:''}))},modfare(){fFare(D[s.id])},nuovofare(){fFare({bimbo:s.b||''})},
+  pulisciF(){togliTutte(fare(s.b).filter(t=>t.fatto),'cosa già fatta','cose già fatte')},
+  todo(){const f=!D[s.id].fatto;salva({id:s.id,fatto:f});if(f)avviso('Presa: '+D[s.id].testo,()=>salva({id:s.id,fatto:false}))},modtodo(){fTodo(D[s.id])},pulisci(){togliTutte(spesa(s.b).filter(t=>t.fatto),'cosa già comprata','cose già comprate')},esci(){esci()},sincro(){sincronizza()},
   punto(){avviso(s.t)},esporta(){condividi(JSON.stringify({app:'bimbi',v:1,voci:D}),`agenda-${oggi()}.json`,'application/json')},importa(){$('#file').click()}
 })[s.a]?.()});
 document.addEventListener('submit',e=>{if(e.target.dataset.f!=='todo')return;e.preventDefault();const f=new FormData(e.target),t=f.get('testo').trim(),b=f.get('bimbo');if(!t)return;ultimoChi=b;e.target.elements.testo.value='';salva({id:nuovo(),tipo:'todo',testo:t,bimbo:b,fatto:false,creato:Date.now()});$('form.svelto input[name=testo]')?.focus()});
