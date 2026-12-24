@@ -196,7 +196,7 @@ function pAgenda(b){
     if(poi.length)h+=card('Più avanti',poi.map(x=>rigaApp(x,b===undefined)).join(''))}
   else{mese=mese||o.slice(0,7);const da=mese+'-01',a=piuG(piuM(da,1),-1),voci=vociTra(da,a,p),nel=g=>voci.filter(x=>copre(x,g));let c='<span></span>'.repeat((gset(da)+6)%7);
     for(let g=da;g<=a;g=piuG(g,1))c+=casella(g,nel(g));
-    h+=`<section class="card"><div class="mese"><button data-a="mese" data-n="-1" aria-label="Mese precedente">‹</button><b>${dt(da).toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</b><button data-a="mese" data-n="1" aria-label="Mese successivo">›</button></div><div class="cal">${['L','M','M','G','V','S','D'].map(x=>`<small>${x}</small>`).join('')}${c}</div><div class="leg">${[['#C81E1E','Notte fuori','','q'],['#F5C542','Scuola chiusa','','q'],['#6D28D9','Avviso','!','']].map(([k,n,l,q])=>`<span><u class="${q}" style="background:${k}">${l}</u>${n}</span>`).join('')}</div></section>`;
+    h+=`<section class="card scorri"><div class="mese"><button data-a="mese" data-n="-1" aria-label="Mese precedente">‹</button><b>${dt(da).toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</b><button data-a="mese" data-n="1" aria-label="Mese successivo">›</button></div><div class="cal">${['L','M','M','G','V','S','D'].map(x=>`<small>${x}</small>`).join('')}${c}</div><div class="leg">${[['#C81E1E','Notte fuori','','q'],['#F5C542','Scuola chiusa','','q'],['#6D28D9','Avviso','!','']].map(([k,n,l,q])=>`<span><u class="${q}" style="background:${k}">${l}</u>${n}</span>`).join('')}</div></section>`;
     const cor=mese===o.slice(0,7),l=giorno?nel(giorno):cor?voci.filter(x=>(x.a.rip?x.g:ult(x.a))>=o):voci;
     h+=giorno?card(nomeG(giorno).filter(Boolean).join(', '),l.map(x=>rigaG(x,giorno,b===undefined)).join('')||niente,lk('giorno','Tutti')+agg(giorno)):card(cor?'Da oggi a fine mese':'Tutto il mese',perGiorno(l,cor?o:da,b===undefined)||niente,agg())}
   return h+(pas.length?`<section class="card"><details><summary>Visite e impegni passati (${pas.length})</summary>${pas.map(a=>rigaApp({a,g:a.data},b===undefined)).join('')}</details></section>`:'')}
@@ -320,9 +320,18 @@ function testoIcs(a){const q=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda//IT','BEGIN:VEVENT','UID:'+a.id+'@bimbi','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),...(t?['DTSTART:'+sg(g)+t,'DTEND:'+fine()]:['DTSTART;VALUE=DATE:'+sg(g),'DTEND;VALUE=DATE:'+sg(piuG(a.al||g,1))]),...(R?['RRULE:FREQ='+R+(a.fine?';UNTIL='+sg(a.fine)+(t?'T235959':''):'')]:[]),...lista(a.salta).map(x=>t?'EXDATE:'+sg(x)+t:'EXDATE;VALUE=DATE:'+sg(x)),'SUMMARY:'+q(a.titolo+(a.ora&&!t?' (ore '+a.ora+')':'')+(a.bimbo?' - '+nome(a.bimbo):'')),'LOCATION:'+q(a.luogo),'DESCRIPTION:'+q(a.note),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Promemoria','TRIGGER:-P1D','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')}
 const ics=a=>condividi(testoIcs(a),'appuntamento.ics','text/calendar');
 
+// ---------- calendario: si cambia mese anche scorrendo col dito ----------
+function cambiaMese(n){mese=piuM(mese+'-01',n).slice(0,7);giorno=null;disegna();$('#corpo .scorri .cal')?.classList.add(n>0?'dopo':'prima')}
+let dito=null,scorso=0;const segui=x=>{const c=$('#corpo .scorri .cal');if(c)c.style.transform=x?`translateX(${x}px)`:''};
+document.addEventListener('touchstart',e=>{if(dito)segui(0);const t=e.touches[0];dito=e.touches.length===1&&e.target.closest?.('.scorri')?{x:t.clientX,y:t.clientY,o:null}:null},{passive:true});
+document.addEventListener('touchmove',e=>{if(!dito)return;const t=e.touches[0],x=t.clientX-dito.x,y=t.clientY-dito.y;
+  if(dito.o===null&&Math.hypot(x,y)>10)dito.o=Math.abs(x)>Math.abs(y)*1.3;if(dito.o)segui(x*.5)},{passive:true});
+document.addEventListener('touchend',e=>{if(!dito)return;const x=e.changedTouches[0].clientX-dito.x,o=dito.o;dito=null;if(!o)return;scorso=Date.now();if(Math.abs(x)>45)cambiaMese(x<0?1:-1);else segui(0)});
+document.addEventListener('touchcancel',()=>{if(dito)segui(0);dito=null});
+
 // ---------- comandi ----------
-document.addEventListener('click',e=>{const x=e.target.closest('[data-a]');if(!x)return;const s=x.dataset,b=bimbo(s.b);({
-  mese(){mese=piuM(mese+'-01',+s.n).slice(0,7);giorno=null;disegna()},giorno(){giorno=s.g===giorno?null:s.g||null;disegna()},
+document.addEventListener('click',e=>{const x=e.target.closest('[data-a]');if(!x)return;if(Date.now()-scorso<350&&x.closest('.scorri'))return;const s=x.dataset,b=bimbo(s.b);({
+  mese(){cambiaMese(+s.n)},giorno(){giorno=s.g===giorno?null:s.g||null;disegna()},
   vai(){const era=vista;vista=s.v;mese=giorno=fil=null;const p=bimbo(s.v);if(p)sotto=s.s||(bimbo(ultima)&&era===ultima?sotto:p.adulto?'app':'eta');disegna();scrollTo(0,0)},sotto(){sotto=s.s;disegna()},ind(){ind=s.s;disegna()},
   app(){fApp(D[s.id],s.g)},nuovoapp(){fApp({titolo:s.t||'',bimbo:s.b??(bimbo(vista)?vista:''),data:s.g})},
   segna(){const f=segno(s.b,s.c);salva({id:`ck:${s.b}:${s.c}`,tipo:'ck',del:!!f,data:oggi()})},vac(){fVac(b,s.c)},
